@@ -81,7 +81,7 @@
   "scripts": {
     "prebuild": "mkdirp dist",
     "build": "rollup -c profiles/debug.js & rollup -c profiles/production.js",
-    "lint": "semistandard src/**/*.js | snazzy",
+    "lint": "semistandard \"src/**/*.js\" | snazzy",
     "fix": "semistandard --fix",
     "pretest": "npm run build",
     "release": "./scripts/release.sh",
@@ -90,5 +90,8 @@
     "serve": "http-server -p 5000 -c-1 -o",
     "test": "npm run lint && karma start",
     "test:ci": "npm run lint && karma start --browsers Chrome_travis_ci"
+  },
+  "dependencies": {
+    "leaflet-polylinedecorator": "^1.6.0"
   }
 }

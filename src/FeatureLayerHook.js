@@ -4,6 +4,7 @@ import EsriLeafletCluster, { FeatureLayer as EsriLeafletClusterFeatureLayer } fr
 import classBreaksRenderer from './Renderers/ClassBreaksRenderer';
 import uniqueValueRenderer from './Renderers/UniqueValueRenderer';
 import simpleRenderer from './Renderers/SimpleRenderer';
+import attachArrowMarker from './ArrowMarker';
 
 function wireUpRenderers () {
   if (this.options.ignoreRenderer) {
@@ -27,7 +28,10 @@ function wireUpRenderers () {
         }
 
         // the default pane for lines and polygons is 'overlayPane', for points it is 'markerPane'
-        if (this.options.pane === 'overlayPane' && response.geometryType === 'esriGeometryPoint') {
+        if (
+          this.options.pane === 'overlayPane' &&
+          response.geometryType === 'esriGeometryPoint'
+        ) {
           this.options.pane = 'markerPane';
         }
 
@@ -58,6 +62,17 @@ function wireUpRenderers () {
     }
   };
 
+  if (typeof this._updateLayer === 'function') {
+    var oldUpdateLayer = Util.bind(this._updateLayer, this);
+    this._updateLayer = function (layer, geojson) {
+      oldUpdateLayer(layer, geojson);
+
+      if (layer && layer._esriArrowDecorator) {
+        layer._esriArrowDecorator.setPaths(layer);
+      }
+    };
+  }
+
   this._addPointLayer = function (map) {
     if (this._pointLayer) {
       this._pointLayer.addTo(map);
@@ -83,9 +98,19 @@ function wireUpRenderers () {
   this.createNewLayer = function (geojson) {
     var fLayer = GeoJSON.geometryToLayer(geojson, this.options);
 
+    // Add arrow markers to line features.
+    if (fLayer && this._renderer) {
+      fLayer._esriArrowDecorator = attachArrowMarker(
+        fLayer,
+        geojson,
+        this._renderer
+      );
+    }
+
     // add a point layer when the polygon is represented as proportional marker symbols
     if (this._hasProportionalSymbols) {
       var centroid = this.getPolygonCentroid(geojson.geometry.coordinates);
+
       if (!(isNaN(centroid[0]) || isNaN(centroid[0]))) {
         this._createPointLayer();
 
@@ -199,6 +224,8 @@ function wireUpRenderers () {
       default:
         rend = simpleRenderer(rendererInfo, options);
     }
+    this._renderer = rend;
+
     rend.attachStylesToLayer(this);
   };
 }
